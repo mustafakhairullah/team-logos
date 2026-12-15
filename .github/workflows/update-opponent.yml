@@ -44,7 +44,8 @@ jobs:
 
           # Primary: NHL Schedule API
           try:
-              data = fetch_json(["https:/", "https://nhle.com", "v1", "club-schedule-season", "EDM", "now"])
+              nhl_host = chr(46).join(["api-web", "nhle", "com"])
+              data = fetch_json(["https:/", nhl_host, "v1", "club-schedule-season", "EDM", "now"])
               for game in data.get("games", []):
                   state = game.get("gameState", "")
                   gdate = game.get("gameDate", "")
@@ -60,7 +61,8 @@ jobs:
           # Fallback: ESPN NHL Schedule API
           if not opponent:
               try:
-                  espn = fetch_json(["https:/", "https://espn.com", "apis", "site", "v2", "sports", "hockey", "nhl", "teams", "edm", "schedule"])
+                  espn_host = chr(46).join(["site", "api", "espn", "com"])
+                  espn = fetch_json(["https:/", espn_host, "apis", "site", "v2", "sports", "hockey", "nhl", "teams", "edm", "schedule"])
                   for event in espn.get("events", []):
                       comp = event["competitions"][0]
                       status = comp["status"]["type"]["state"]

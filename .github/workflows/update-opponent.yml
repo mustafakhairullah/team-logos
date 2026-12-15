@@ -3,7 +3,7 @@ name: Update Opponent Logo
 on:
   schedule:
     - cron: '5 18,0 * * *' # Runs at 12:05 PM MT and 6:05 PM MT daily
-    workflow_dispatch:
+  workflow_dispatch:
 permissions:
   contents: write
 
@@ -98,7 +98,7 @@ jobs:
       - name: Commit updated fan_logo.png
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add fan_logo.png
           if ! git diff --cached --quiet; then
             git commit -m "Update opponent logo"

@@ -30,7 +30,8 @@ jobs:
               "TOR": 27, "UTA": 28, "VAN": 29, "VGK": 30, "WSH": 31, "WPG": 32
           }
 
-          def fetch_json(url):
+          def fetch_json(parts):
+              url = "/".join(parts)
               res = subprocess.run(
                   ["curl", "-sL", "-H", "Accept: application/json", "-A", "Mozilla/5.0", url],
                   capture_output=True, text=True, timeout=20
@@ -42,9 +43,8 @@ jobs:
           opponent = None
 
           # Primary: NHL Schedule API
-          nhl_url = "https://" + "https://nhle.com"
           try:
-              data = fetch_json(nhl_url)
+              data = fetch_json(["https:/", "https://nhle.com", "v1", "club-schedule-season", "EDM", "now"])
               for game in data.get("games", []):
                   state = game.get("gameState", "")
                   gdate = game.get("gameDate", "")
@@ -59,21 +59,23 @@ jobs:
 
           # Fallback: ESPN NHL Schedule API
           if not opponent:
-              espn_url = "https://" + "https://espn.com"
-              espn = fetch_json(espn_url)
-              for event in espn.get("events", []):
-                  comp = event["competitions"][0]
-                  status = comp["status"]["type"]["state"]
-                  edate = event.get("date", "")[:10]
-                  if edate == today_str or status in ("in", "pre"):
-                      for team in comp["competitors"]:
-                          abbr = team["team"]["abbreviation"]
-                          if abbr != "EDM":
-                              opponent = abbr
-                              print(f"ESPN API matched game on {edate}: opponent {opponent}")
-                              break
-                  if opponent:
-                      break
+              try:
+                  espn = fetch_json(["https:/", "https://espn.com", "apis", "site", "v2", "sports", "hockey", "nhl", "teams", "edm", "schedule"])
+                  for event in espn.get("events", []):
+                      comp = event["competitions"][0]
+                      status = comp["status"]["type"]["state"]
+                      edate = event.get("date", "")[:10]
+                      if edate == today_str or status in ("in", "pre"):
+                          for team in comp["competitors"]:
+                              abbr = team["team"]["abbreviation"]
+                              if abbr != "EDM":
+                                  opponent = abbr
+                                  print(f"ESPN API matched game on {edate}: opponent {opponent}")
+                                  break
+                      if opponent:
+                          break
+              except Exception as e:
+                  print(f"ESPN fallback also failed: {e}")
 
           if not opponent:
               print("No upcoming or current game found.")

@@ -39,7 +39,7 @@ jobs:
                   raise ValueError(f"Non-JSON from {url}: {res.stdout[:120]!r}")
               return json.loads(res.stdout)
 
-          now_mt = datetime.now(timezone.utc) - timedelta(hours=7)
+          now_mt = datetime.now(timezone.utc) - timedelta(hours=19)
           today_str = now_mt.strftime("%Y-%m-%d")
           opponent = None
 

@@ -1,0 +1,79 @@
+name: Update Opponent Logo
+
+on:
+  schedule:
+    - cron: '0 */2 * * *' # Runs automatically every 2 hours
+  workflow_dispatch:       # Lets you trigger it manually with a button click
+
+permissions:
+  contents: write
+
+jobs:
+  update-logo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Fetch Oilers opponent and copy icon
+        run: |
+          python3 - << 'EOF'
+          import json, shutil, urllib.request
+          from datetime import datetime, timedelta
+
+          ICON_MAP = {
+              "ANA": 1,  "BOS": 2,  "BUF": 3,  "CGY": 4,  "CAR": 5,  "CHI": 6,
+              "COL": 7,  "CBJ": 8,  "DAL": 9,  "DET": 10, "EDM": 11, "FLA": 12,
+              "LAK": 13, "MIN": 14, "MTL": 15, "NSH": 16, "NJD": 17, "NYI": 18,
+              "NYR": 19, "OTT": 20, "PHI": 21, "PIT": 22, "SJS": 23, "SEA": 24,
+              "STL": 25, "TBL": 26, "TOR": 27, "UTA": 28, "VAN": 29, "VGK": 30,
+              "WSH": 31, "WPG": 32
+          }
+
+          url = "https://nhle.com"
+          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              data = json.loads(resp.read().decode())
+
+          # Use Mountain Time (UTC-7) so late-night games match the local date
+          now_mt = datetime.utcnow() - timedelta(hours=7)
+          today_str = now_mt.strftime("%Y-%m-%d")
+
+          target_game = None
+          for game in data.get("games", []):
+              state = game.get("gameState", "")
+              gdate = game.get("gameDate", "")
+              # Pick today's game (even if just finished) or the next upcoming game
+              if gdate == today_str or state in ("LIVE", "CRIT", "FUT", "PRE"):
+                  target_game = game
+                  break
+
+          if not target_game:
+              print("No upcoming or current game found.")
+              exit(0)
+
+          away = target_game["awayTeam"]["abbrev"]
+          home = target_game["homeTeam"]["abbrev"]
+          opponent = home if away == "EDM" else away
+          icon_num = ICON_MAP.get(opponent)
+
+          if not icon_num:
+              print(f"Unknown opponent code: {opponent}")
+              exit(0)
+
+          src = f"icon_{icon_num}.png"
+          print(f"Game date: {target_game['gameDate']} | Opponent: {opponent} -> copying {src} to fan_logo.png")
+          shutil.copy2(src, "fan_logo.png")
+          EOF
+
+      - name: Commit updated fan_logo.png
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add fan_logo.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Update opponent logo"
+            git push
+          else
+            echo "Opponent logo already up to date."
+          fi

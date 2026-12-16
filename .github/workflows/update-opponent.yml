@@ -2,7 +2,7 @@ name: Update Opponent Logo
 
 on:
   schedule:
-    - cron: '5 18,0 * * *' # Runs at 12:05 PM MT and 6:05 PM MT daily
+    - cron: '5 18,0 * * *'
   workflow_dispatch:
 permissions:
   contents: write

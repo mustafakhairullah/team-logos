@@ -50,7 +50,7 @@ jobs:
               for game in data.get("games", []):
                   state = game.get("gameState", "")
                   gdate = game.get("gameDate", "")
-                  if gdate == today_str or state in ("LIVE", "CRIT", "FUT", "PRE"):
+                  if gdate >= today_str:
                       away = game["awayTeam"]["abbrev"]
                       home = game["homeTeam"]["abbrev"]
                       opponent = home if away == "EDM" else away
